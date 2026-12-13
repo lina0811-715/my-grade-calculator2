@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f4ff">
+<title>나의 목표 점수 계산기</title>
+<style>
+:root{--ink:#29243a;--muted:#777286;--line:#e9e4f1;--purple:#7555c8;--pale:#f4f0ff;--bg:#faf9fc;--green:#21845b;--red:#c34e58}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#f8f5ff,#f9fbff 55%,#fff9fb);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:28px 16px 60px}.hero{text-align:center;padding:20px 8px 24px}.hero .emoji{font-size:36px}.hero h1{font-size:27px;margin:8px 0}.hero p{color:var(--muted);margin:0;font-size:14px}
+.panel,.subject,.result{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #3b2b6210}
+h2{font-size:17px;margin:0 0 14px}.term-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.term{border:1px solid var(--line);border-radius:12px;padding:12px 6px;background:#fff;color:var(--ink);font-weight:650;cursor:pointer}.term.active{background:var(--purple);color:#fff;border-color:var(--purple)}
+.note{font-size:12px;color:var(--muted);margin-top:12px}.subject-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.subject-name{font-weight:750;font-size:17px}.pill{font-size:11px;background:var(--pale);color:var(--purple);padding:5px 9px;border-radius:30px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;color:var(--ink);background:#fff;min-width:0}.field input:focus,.field select:focus{outline:2px solid #d7cafa;border-color:var(--purple)}
+.goal-row{display:flex;align-items:center;gap:8px;margin-bottom:13px}.goal-row label{font-size:12px;color:var(--muted);white-space:nowrap}.goal-row select{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink);font-weight:700}
+.ratio{font-size:11px;color:var(--muted);margin-top:10px}.actions{display:flex;gap:9px;margin:20px 0}.primary,.secondary{border:0;border-radius:12px;padding:14px 16px;font-size:15px;font-weight:750;cursor:pointer}.primary{background:var(--purple);color:white;flex:1}.secondary{background:#eeeaf5;color:#514967}
+.results{margin-top:24px}.result{padding:15px 17px}.result-top{display:flex;justify-content:space-between;align-items:center}.result h3{margin:0;font-size:16px}.score{font-size:27px;font-weight:800;margin:12px 0 4px}.good{color:var(--green)}.bad{color:var(--red)}.status{font-size:11px;border-radius:20px;padding:5px 9px;background:#f0edf5;color:#655d73}.status.good-bg{background:#e9f7f0;color:var(--green)}.status.bad-bg{background:#fff0f0;color:var(--red)}.small{font-size:12px;color:var(--muted);line-height:1.6}.grade-table{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grade-cell{background:#f7f5fa;border-radius:10px;padding:10px;text-align:center;font-size:12px}.grade-cell b{display:block;font-size:16px;margin-bottom:3px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px}
+@media(max-width:480px){main{padding:18px 12px 40px}.hero h1{font-size:23px}.panel,.subject{padding:15px}.fields{grid-template-columns:1fr}.term{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header class="hero"><div class="emoji">🎯</div><h1>나의 목표 점수 계산기</h1><p>학기와 과목별 목표 등급을 선택하고, 필요한 기말고사 점수를 확인해 봐!</p></header>
+<section class="panel"><h2>① 학년 및 학기 선택</h2><div class="term-grid" id="terms"></div><div class="note" id="termNote"></div></section>
+<section><h2>② 과목별 목표 등급 및 성적 입력</h2><div class="note" style="margin:-7px 0 12px">수행평가는 실제 획득 점수를 입력해 줘. 예: 30점 만점 과목에서 27점을 받으면 총점에 27점 반영돼. 중간고사는 100점 만점이야.</div><div id="subjects"></div></section>
+<div class="actions"><button class="primary" id="calculate">목표 점수 계산하기</button><button class="secondary" id="reset">초기화</button></div>
+<section class="results" id="results" hidden><h2>③ 계산 결과</h2><div id="resultList"></div></section>
+<section class="panel"><h2>등급 기준표</h2><div class="grade-table"><div class="grade-cell"><b>A</b>90점 이상</div><div class="grade-cell"><b>B</b>80점 이상</div><div class="grade-cell"><b>C</b>70점 이상</div><div class="grade-cell"><b>D</b>60점 이상</div><div class="grade-cell"><b>E</b>50점 이상</div><div class="grade-cell"><b>F</b>40점 이상</div></div></section>
+<footer>입력한 점수는 이 브라우저 화면에서 계산되며 별도 서버로 전송되지 않아.</footer>
+</main>
+<script>
+const data={
+"1-1":[["수학",100,1,0,0],["영어",100,1,0,0],["과학",100,1,0,0],["국어",100,1,0,0],["사회",100,1,0,0]],
+"1-2":[["수학",30,.30,.35,.35],["영어",30,.30,.35,.35],["과학",50,.50,0,.50],["국어",50,.50,0,.50],["사회",50,.50,0,.50]],
+"2-1":[["수학",30,.30,.35,.35],["영어",30,.30,.35,.35],["과학",50,.50,0,.50],["국어",50,.50,0,.50],["역사",50,.50,0,.50],["한문",60,.60,0,.40]],
+"2-2":[["수학",30,.30,.35,.35],["영어",30,.30,.35,.35],["과학",50,.50,0,.50],["국어",50,.50,0,.50],["역사",50,.50,0,.50],["한문",60,.60,0,.40]],
+"3-1":[["수학",30,.30,.35,.35],["영어",30,.30,.35,.35],["과학",50,.50,0,.50],["국어",50,.50,0,.50],["역사",50,.50,0,.50],["중국어",60,.60,0,.40]],
+"3-2":[["수학",50,.50,0,.50],["영어",50,.50,0,.50],["과학",50,.50,0,.50],["국어",50,.50,0,.50],["역사",50,.50,0,.50],["중국어",60,.60,0,.40]]
+};
+const thresholds={A:90,B:80,C:70,D:60,E:50,F:40};
+let term="2-2",saved={},goals={};
+const $=id=>document.getElementById(id);
+function renderTerms(){
+ $("terms").innerHTML=Object.keys(data).map(t=>`<button class="term ${term===t?'active':''}" data-term="${t}">${t[0]}학년 ${t[2]}학기</button>`).join("");
+ document.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{term=b.dataset.term;renderTerms();renderSubjects();$("results").hidden=true});
+ $("termNote").textContent=term==="1-1"?"정기고사 없음 · 수행평가 100%":term==="3-2"?"중간고사 없음 · 수행평가와 기말고사": "과목별 평가 비율 자동 적용";
+}
+function getVal(name,key){return saved[term]?.[name]?.[key]??""}
+function getGoal(name){return goals[term]?.[name]||"A"}
+function renderSubjects(){
+ $("subjects").innerHTML=data[term].map(s=>{
+ const [name,max,pw,mw,fw]=s;
+ return `<article class="subject"><div class="subject-head"><span class="subject-name">${name}</span><span class="pill">수행 ${max}점 만점</span></div>
+ <div class="goal-row"><label for="goal-${name}">목표 등급</label><select id="goal-${name}" data-goal="${name}">${Object.keys(thresholds).map(g=>`<option ${getGoal(name)===g?'selected':''}>${g}</option>`).join("")}</select></div>
+ <div class="fields"><div class="field"><label>수행평가 점수 (최대 ${max}점)</label><input type="number" min="0" max="${max}" step="any" placeholder="0 ~ ${max}" data-name="${name}" data-key="p" value="${getVal(name,'p')}"></div>
+ ${mw?`<div class="field"><label>중간고사 점수 (100점 만점)</label><input type="number" min="0" max="100" step="any" placeholder="0 ~ 100" data-name="${name}" data-key="m" value="${getVal(name,'m')}"></div>`:""}</div>
+ <div class="ratio">반영 비율: 수행 ${pw*100}%${mw?` · 중간 ${mw*100}%`:""}${term==="1-1"?"":` · 기말 ${fw*100}%`} · 수행평가 입력 점수는 별도 축소 없이 그대로 반영</div></article>`;
+ }).join("");
+ document.querySelectorAll("[data-name]").forEach(el=>el.oninput=()=>{const n=el.dataset.name,k=el.dataset.key;saved[term]??={};saved[term][n]??={};saved[term][n][k]=el.value;$("results").hidden=true});
+ document.querySelectorAll("[data-goal]").forEach(el=>el.onchange=()=>{goals[term]??={};goals[term][el.dataset.goal]=el.value;$("results").hidden=true});
+}
+function calculate(){
+ let html="";
+ for(const s of data[term]){
+ const [name,max,pw,mw,fw]=s,v=saved[term]?.[name]||{},goal=getGoal(name),target=thresholds[goal],p=Number(v.p),m=Number(v.m);
+ const validP=v.p!==undefined&&v.p!==""&&Number.isFinite(p)&&p>=0&&p<=max;
+ const validM=!mw||(v.m!==undefined&&v.m!==""&&Number.isFinite(m)&&m>=0&&m<=100);
+ html+=`<article class="result"><div class="result-top"><h3>${name}</h3><span class="pill">목표 ${goal}등급 · ${target}점</span></div>`;
+ if(!validP||!validM){html+=`<p class="small">수행평가${mw?" 및 중간고사":""} 점수를 올바르게 입력해 줘.</p>`}
+ else{
+ const current=p+(mw?m*mw:0);
+ if(term==="1-1"){
+ const grade=current>=90?"A":current>=80?"B":current>=70?"C":current>=60?"D":current>=50?"E":current>=40?"F":"미달",ok=current>=target;
+ html+=`<div class="score">${current.toFixed(2)}점</div><span class="status ${ok?'good-bg':'bad-bg'}">${ok?'목표 등급 달성':`목표 ${goal}등급 미달`}</span><p class="small">현재 등급: ${grade} · 수행평가 환산 점수로 판정</p>`;
+ }else{
+ const need=(target-current)/fw;
+ if(need<=0)html+=`<div class="score good">0점 이상</div><span class="status good-bg">목표 등급 확보!</span><p class="small">기말고사 전 점수만으로 목표 등급을 달성했어.</p>`;
+ else if(need>100)html+=`<div class="score bad">${need.toFixed(2)}점 필요</div><span class="status bad-bg">기말고사 만점으로도 달성 불가</span><p class="small">현재 반영 점수: ${current.toFixed(2)}점</p>`;
+ else html+=`<div class="score good">${Math.ceil(need)}점</div><span class="status good-bg">기말고사 최소 필요 점수</span><p class="small">정확한 필요 점수: ${need.toFixed(2)}점 · 현재 반영 점수: ${current.toFixed(2)}점</p>`;
+ }
+ }
+ html+="</article>";
+ }
+ $("resultList").innerHTML=html;$("results").hidden=false;$("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("calculate").onclick=calculate;
+$("reset").onclick=()=>{delete saved[term];delete goals[term];renderSubjects();$("results").hidden=true};
+renderTerms();renderSubjects();
+</script></body></html>
